@@ -53,9 +53,9 @@ export default function SignInPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
+    <div className="min-h-screen bg-background flex items-center justify-center px-4 pt-24">
       {/* Header */}
-      <div className="absolute top-0 left-0 right-0 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <div className="absolute top-0 left-0 right-0 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 h-16">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <GraduationCap className="h-8 w-8 text-primary" />
@@ -71,7 +71,7 @@ export default function SignInPage() {
       </div>
 
       {/* Sign In Form */}
-      <Card className="w-full max-w-md bg-card border-border">
+      <Card className="w-full max-w-sm sm:max-w-md md:max-w-lg lg:max-w-md xl:max-w-md bg-card border-border shadow-lg p-6 mx-auto">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-bold text-card-foreground">Welcome Back</CardTitle>
           <CardDescription className="text-muted-foreground">

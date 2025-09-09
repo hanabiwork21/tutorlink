@@ -1,3 +1,5 @@
+"use client"
+
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -5,8 +7,59 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Users, Award, Star, GraduationCap, Clock, CheckCircle } from "lucide-react"
 import Link from "next/link"
+import { useEffect, useState } from "react"
+import { collection, query, where, getDocs } from "firebase/firestore"
+import { db } from "@/lib/firebase"
+
+interface TutorProfile {
+  id: string
+  name: string
+  email: string
+  subjects: string[]
+  experience: string
+  bio: string
+  hourlyRate: number
+  rating: number
+  totalSessions: number
+}
 
 export default function TutoringHomepage() {
+  const [tutors, setTutors] = useState<TutorProfile[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchTutors = async () => {
+      try {
+        const tutorsQuery = query(collection(db, "users"), where("role", "==", "tutor"))
+        const querySnapshot = await getDocs(tutorsQuery)
+        const tutorData: TutorProfile[] = []
+
+        querySnapshot.forEach((doc) => {
+          const data = doc.data()
+          tutorData.push({
+            id: doc.id,
+            name: data.name || "Unknown Tutor",
+            email: data.email,
+            subjects: data.subjects || [],
+            experience: data.experience || "New tutor",
+            bio: data.bio || "",
+            hourlyRate: data.hourlyRate || 0,
+            rating: data.rating || 0,
+            totalSessions: data.totalSessions || 0,
+          })
+        })
+
+        setTutors(tutorData)
+      } catch (error) {
+        console.error("Error fetching tutors:", error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchTutors()
+  }, [])
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -95,61 +148,53 @@ export default function TutoringHomepage() {
               Our carefully selected tutors bring years of experience and passion for teaching
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              {
-                name: "Sarah Johnson",
-                subject: "Mathematics",
-                experience: "8 years",
-                rating: 4.9,
-                specialties: ["Algebra", "Calculus", "Statistics"],
-                image: "/professional-female-math-tutor.jpg",
-              },
-              {
-                name: "Michael Chen",
-                subject: "Science",
-                experience: "6 years",
-                rating: 4.8,
-                specialties: ["Physics", "Chemistry", "Biology"],
-                image: "/professional-male-science-tutor.jpg",
-              },
-              {
-                name: "Emily Rodriguez",
-                subject: "English",
-                experience: "10 years",
-                rating: 5.0,
-                specialties: ["Writing", "Literature", "Grammar"],
-                image: "/professional-female-english-tutor.jpg",
-              },
-            ].map((tutor, index) => (
-              <Card key={index} className="bg-card border-border hover:shadow-lg transition-shadow">
-                <CardHeader className="text-center">
-                  <img
-                    src={tutor.image || "/placeholder.svg"}
-                    alt={tutor.name}
-                    className="w-24 h-24 rounded-full mx-auto mb-4 object-cover"
-                  />
-                  <CardTitle className="text-card-foreground">{tutor.name}</CardTitle>
-                  <CardDescription className="text-muted-foreground">
-                    {tutor.subject} • {tutor.experience} experience
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center justify-center gap-1 mb-4">
-                    <Star className="h-4 w-4 fill-accent text-accent" />
-                    <span className="font-semibold text-card-foreground">{tutor.rating}</span>
-                  </div>
-                  <div className="flex flex-wrap gap-2 justify-center">
-                    {tutor.specialties.map((specialty, i) => (
-                      <Badge key={i} variant="secondary" className="bg-secondary text-secondary-foreground">
-                        {specialty}
-                      </Badge>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+
+          {loading ? (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground">Loading tutors...</p>
+            </div>
+          ) : tutors.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {tutors.slice(0, 6).map((tutor) => (
+                <Card key={tutor.id} className="bg-card border-border hover:shadow-lg transition-shadow">
+                  <CardHeader className="text-center">
+                    <div className="w-24 h-24 rounded-full mx-auto mb-4 bg-muted flex items-center justify-center">
+                      <Users className="h-12 w-12 text-muted-foreground" />
+                    </div>
+                    <CardTitle className="text-card-foreground">{tutor.name}</CardTitle>
+                    <CardDescription className="text-muted-foreground">
+                      {tutor.subjects.join(", ") || "Multiple Subjects"} • {tutor.experience}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex items-center justify-center gap-1 mb-4">
+                      <Star className="h-4 w-4 fill-accent text-accent" />
+                      <span className="font-semibold text-card-foreground">
+                        {tutor.rating > 0 ? tutor.rating.toFixed(1) : "New"}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2 justify-center mb-4">
+                      {tutor.subjects.slice(0, 3).map((subject, i) => (
+                        <Badge key={i} variant="secondary" className="bg-secondary text-secondary-foreground">
+                          {subject}
+                        </Badge>
+                      ))}
+                    </div>
+                    {tutor.hourlyRate > 0 && (
+                      <p className="text-center text-sm text-muted-foreground">${tutor.hourlyRate}/hour</p>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground mb-4">No tutors available at the moment.</p>
+              <p className="text-sm text-muted-foreground">
+                Tutors can register to appear here and connect with students.
+              </p>
+            </div>
+          )}
         </div>
       </section>
 
